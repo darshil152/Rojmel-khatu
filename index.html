@@ -108,6 +108,27 @@ header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
 .mv label{font-size:14px;color:var(--mut);font-weight:600;display:grid;gap:4px}
 .mvr{display:flex;gap:8px;margin-top:10px}.mvr button{flex:1}
 .mvgo{background:var(--cover);color:#fff;border:0;font-weight:700}
+#print{display:none}
+.bk .pdf{grid-template-columns:1fr 1fr}
+.bk .pdf button{border:2px solid var(--line);font-size:15px}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff!important;color:#000!important;padding:0;font-size:12pt}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  #print h1{font-size:22pt;color:#b3221b;margin:0}
+  #print .sub{color:#555;font-size:10pt;margin-bottom:10px}
+  #print section{break-inside:auto;margin-top:16px}
+  #print h2{font-size:16pt;border-bottom:2px solid #b3221b;padding-bottom:4px;margin:0 0 8px;break-after:avoid}
+  #print .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  #print table{width:100%;border-collapse:collapse;font-size:10.5pt}
+  #print th,#print td{border-bottom:1px solid #bbb;padding:4px 5px;text-align:left;vertical-align:top}
+  #print th{background:#eee}
+  #print td.r,#print th.r{text-align:right;white-space:nowrap}
+  #print tfoot td{font-weight:700;border-top:2px solid #000}
+  #print .sm{display:flex;gap:20px;margin-top:8px;font-weight:700}
+  #print .gt{margin-top:18px;border:2px solid #000;padding:8px;display:flex;gap:24px;font-weight:700;break-inside:avoid}
+}
 .bk{margin-top:22px;background:var(--paper);border-radius:12px;padding:14px}
 .bk h2{font-size:22px}
 .bk p{font-size:14px;color:var(--mut);margin:4px 0 10px}
@@ -143,6 +164,10 @@ header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
       <button id="x-file" class="big prim">⬇ બેકઅપ ફાઇલ સાચવો</button>
       <label class="big" for="imp-f">⬆ બેકઅપ ફાઇલ પસંદ કરો</label>
       <input type="file" id="imp-f" accept=".json,application/json,text/plain" hidden>
+    </div>
+    <div class="acts pdf">
+      <button id="pdf-m" class="big">📄 આ મહિનાની PDF</button>
+      <button id="pdf-all" class="big">📄 બધા મહિનાની PDF</button>
     </div>
     <div id="bk-msg" aria-live="polite"></div>
     <details>
@@ -315,6 +340,19 @@ $('mv-go').onclick=async()=>{
   if(idb){try{await tx('readwrite',s=>{moved.forEach(e=>s.put(e))})}catch{note('ખસેડી શકાયું નહીં.');return}}else lsSave();
   const from=month;month=to;$('mv-box').hidden=true;$('mv-open').hidden=false;mvReset();render();
   note('✓ '+moved.length+' એન્ટ્રી '+monName(from)+' માંથી '+monName(to)+' માં ખસેડી.');window.scrollTo({top:0,behavior:'smooth'})};
+function makePdf(months){
+  if(!months.length){$('bk-msg').textContent='કોઈ એન્ટ્રી નથી.';return}
+  const tbl=(L,h)=>`<table><thead><tr><th>${h}</th><th>વિગત</th><th class="r">રકમ</th></tr></thead><tbody>${L.map(e=>`<tr><td>${e.date.slice(8)*1}</td><td>${esc(label(e))}</td><td class="r">${fmt(e.amt)}</td></tr>`).join('')||'<tr><td colspan="3">—</td></tr>'}</tbody><tfoot><tr><td></td><td>TOTAL</td><td class="r">${fmt(L.reduce((a,e)=>a+e.amt,0))}</td></tr></tfoot></table>`;
+  let ga=0,gj=0;
+  const body=months.map(m=>{const L=entries.filter(e=>e.date.startsWith(m)).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
+    const A=L.filter(e=>e.t==='j'),J=L.filter(e=>e.t==='u'),sa=A.reduce((a,e)=>a+e.amt,0),sj=J.reduce((a,e)=>a+e.amt,0);ga+=sa;gj+=sj;
+    return `<section><h2>${monName(m)}</h2><div class="two"><div><b>આવક</b>${tbl(A,'તા.')}</div><div><b>જાવક</b>${tbl(J,'તા.')}</div></div><div class="sm"><span>કુલ આવક ${fmt(sa)}</span><span>કુલ જાવક ${fmt(sj)}</span><span>બચત ${fmt(sa-sj)}</span></div></section>`}).join('');
+  $('print').innerHTML=`<h1>રોજમેળ ખાતું</h1><div class="sub">${months.length>1?monName(months[months.length-1])+' થી '+monName(months[0]):monName(months[0])} · બનાવ્યું ${today.split('-').reverse().join('-')}</div>${body}${months.length>1?`<div class="gt"><span>બધું મળીને: આવક ${fmt(ga)}</span><span>જાવક ${fmt(gj)}</span><span>બચત ${fmt(ga-gj)}</span></div>`:''}`;
+  $('bk-msg').textContent='પ્રિન્ટ સ્ક્રીનમાં "Save as PDF" પસંદ કરો.';
+  setTimeout(()=>window.print(),100);
+}
+$('pdf-m').onclick=()=>makePdf(entries.some(e=>e.date.startsWith(month))?[month]:[]);
+$('pdf-all').onclick=()=>makePdf([...new Set(entries.map(e=>e.date.slice(0,7)))].sort().reverse());
 $('go-bk').onclick=()=>$('bk').scrollIntoView({behavior:'smooth'});
 document.addEventListener('click',ev=>{const m=ev.target.closest('[data-m]');if(m){month=m.dataset.m;render();window.scrollTo({top:0,behavior:'smooth'})}});
 
@@ -322,5 +360,6 @@ render();connect();
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<div id="print"></div>
 </body>
 </html>
