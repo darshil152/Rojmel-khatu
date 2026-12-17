@@ -102,6 +102,12 @@ header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
 .mons{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .mons button{min-height:36px;font-size:14px;padding:0 10px;border-radius:18px;background:var(--paper)}
 .mons button[aria-current=true]{background:var(--cover);color:#fff;border-color:var(--cover)}
+.mv{margin-top:14px;background:var(--paper);border-radius:12px;padding:12px}
+.mvb{width:100%;font-weight:700;color:var(--cover);border:2px solid var(--cover)}
+.mv p{margin:0 0 8px;font-size:15px}
+.mv label{font-size:14px;color:var(--mut);font-weight:600;display:grid;gap:4px}
+.mvr{display:flex;gap:8px;margin-top:10px}.mvr button{flex:1}
+.mvgo{background:var(--cover);color:#fff;border:0;font-weight:700}
 .bk{margin-top:22px;background:var(--paper);border-radius:12px;padding:14px}
 .bk h2{font-size:22px}
 .bk p{font-size:14px;color:var(--mut);margin:4px 0 10px}
@@ -122,6 +128,14 @@ header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
     <div><span>બચત</span><b class="num" id="s-b">0</b></div>
   </div>
   <div class="mons" id="mons"></div>
+  <div class="mv" id="mv">
+    <button id="mv-open" class="mvb">⇄ આ મહિનાની બધી એન્ટ્રી બીજા મહિનામાં ખસેડો</button>
+    <div id="mv-box" hidden>
+      <p id="mv-info"></p>
+      <label>કયા મહિનામાં?<input type="month" id="mv-to"></label>
+      <div class="mvr"><button id="mv-cancel">રદ કરો</button><button id="mv-go" class="mvgo">ખસેડો</button></div>
+    </div>
+  </div>
   <div class="bk" id="bk">
     <h2>બેકઅપ</h2>
     <p>બેકઅપ ફાઇલ ફોનમાં સાચવો, WhatsApp કે Drive માં મોકલી રાખો. નવા ફોનમાં એ જ ફાઇલ પસંદ કરો — બધી એન્ટ્રી તેમના મહિનામાં પાછી આવી જશે.</p>
@@ -281,6 +295,26 @@ $('x-file').onclick=async()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   $('bk-msg').textContent='✓ '+name+' Downloads માં સચવાઈ ('+entries.length+' એન્ટ્રી)';
 };
+let mvArm=false;
+const mvReset=()=>{mvArm=false;$('mv-go').textContent='ખસેડો'};
+$('mv-open').onclick=()=>{const n=entries.filter(e=>e.date.startsWith(month)).length;
+  if(!n){$('mv-info').textContent=monName(month)+' માં કોઈ એન્ટ્રી નથી.';$('mv-box').hidden=false;$('mv-go').hidden=true;return}
+  const d=parse(month);d.setMonth(d.getMonth()+1);$('mv-to').value=ymd(d).slice(0,7);
+  $('mv-info').textContent=monName(month)+' ની બધી '+n+' એન્ટ્રી (આવક અને જાવક) ખસેડાશે. તારીખનો દિવસ એ જ રહેશે.';
+  $('mv-go').hidden=false;mvReset();$('mv-box').hidden=false;$('mv-open').hidden=true};
+$('mv-cancel').onclick=()=>{$('mv-box').hidden=true;$('mv-open').hidden=false;mvReset()};
+$('mv-to').onchange=mvReset;
+$('mv-go').onclick=async()=>{
+  const to=$('mv-to').value;if(!/^\d{4}-\d\d$/.test(to))return;
+  if(to===month){$('mv-info').textContent='બીજો મહિનો પસંદ કરો.';return}
+  const L=entries.filter(e=>e.date.startsWith(month));
+  if(!mvArm){mvArm=true;$('mv-go').textContent='પાકું? ફરી ટૅપ કરો';return}
+  const[y,m]=to.split('-').map(Number),last=new Date(y,m,0).getDate();
+  const moved=L.map(e=>({...e,date:to+'-'+pad(Math.min(+e.date.slice(8),last))}));
+  moved.forEach(e=>{const i=entries.findIndex(x=>x.id===e.id);entries[i]=e});
+  if(idb){try{await tx('readwrite',s=>{moved.forEach(e=>s.put(e))})}catch{note('ખસેડી શકાયું નહીં.');return}}else lsSave();
+  const from=month;month=to;$('mv-box').hidden=true;$('mv-open').hidden=false;mvReset();render();
+  note('✓ '+moved.length+' એન્ટ્રી '+monName(from)+' માંથી '+monName(to)+' માં ખસેડી.');window.scrollTo({top:0,behavior:'smooth'})};
 $('go-bk').onclick=()=>$('bk').scrollIntoView({behavior:'smooth'});
 document.addEventListener('click',ev=>{const m=ev.target.closest('[data-m]');if(m){month=m.dataset.m;render();window.scrollTo({top:0,behavior:'smooth'})}});
 
