@@ -29,7 +29,7 @@ input{font-size:16px;width:100%;padding:12px;border:1px solid var(--line);border
 
 <style>
 header{padding:16px 0 10px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
 .mon{display:flex;align-items:center;gap:6px;margin-top:10px}
 .mon button{width:48px;font-size:22px;flex:none}
@@ -41,7 +41,7 @@ header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
 #note{font-size:14px;color:var(--mut);margin-top:6px}
 </style>
 <header class="wrap">
-  <div class="top"><h1>રોજમેળ ખાતું</h1><small style="color:var(--mut);font-size:13px">આ ફોનમાં જ સચવાય છે</small></div>
+  <div class="top"><div><h1>રોજમેળ ખાતું</h1><small style="color:var(--mut);font-size:13px">આ ફોનમાં જ સચવાય છે</small></div><button id="go-bk" style="font-weight:700;flex:none">બેકઅપ</button></div>
   <div class="mon">
     <button id="m-prev" aria-label="ગયો મહિનો">‹</button>
     <b id="m-name"></b>
@@ -63,14 +63,14 @@ header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
 .page h2{text-align:center;padding:12px 8px 6px;font-size:24px;border-bottom:2px solid var(--red)}
 .page h2 small{display:block;font:500 14px "Noto Sans Gujarati",sans-serif;color:var(--mut)}
 .rows{flex:1}
-.r{display:grid;grid-template-columns:7.5em minmax(0,1fr);width:100%;min-height:48px;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:0;text-align:left;background:transparent;color:var(--ink)}
+.r{display:grid;grid-template-columns:128px minmax(0,1fr);width:100%;min-height:48px;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:0;text-align:left;background:transparent;color:var(--ink)}
 .r>span{padding:10px 8px;display:flex;align-items:center}
 .r .amt{border-right:2px solid var(--red);justify-content:flex-end;font-weight:600}
 .r .det{flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.3}
 .r .det small{color:var(--mut);font-size:13px}
 .r:hover{background:rgba(31,63,191,.06)}
 .blank{pointer-events:none}
-.tot{display:grid;grid-template-columns:7.5em minmax(0,1fr);border-top:2px solid var(--red);font-weight:700;font-size:19px}
+.tot{display:grid;grid-template-columns:128px minmax(0,1fr);border-top:2px solid var(--red);font-weight:700;font-size:19px}
 .tot span{padding:12px 8px}
 .tot .amt{border-right:2px solid var(--red);text-align:right}
 .add{margin:10px;border:2px dashed var(--rule);font-weight:700;color:var(--blue)}
@@ -99,9 +99,20 @@ header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
 .sum div{background:var(--paper);border-radius:10px;padding:10px;text-align:center}
 .sum span{font-size:13px;color:var(--mut);display:block}
 .sum b{font-size:clamp(17px,4.5vw,24px)}
-.bk{margin-top:22px;font-size:14px;color:var(--mut)}
-.bk summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
-.bk .acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.mons{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.mons button{min-height:36px;font-size:14px;padding:0 10px;border-radius:18px;background:var(--paper)}
+.mons button[aria-current=true]{background:var(--cover);color:#fff;border-color:var(--cover)}
+.bk{margin-top:22px;background:var(--paper);border-radius:12px;padding:14px}
+.bk h2{font-size:22px}
+.bk p{font-size:14px;color:var(--mut);margin:4px 0 10px}
+.bk .acts{display:grid;gap:8px;margin:8px 0}
+.bk .big{min-height:52px;font-weight:700;font-size:16px}
+.bk .prim{background:var(--cover);color:#fff;border:0}
+.bk label.big{display:flex;align-items:center;justify-content:center;border:2px solid var(--cover);color:var(--cover);border-radius:10px;cursor:pointer}
+#bk-msg{font-size:15px;color:var(--ink);font-weight:600}
+#bk-msg button{min-height:34px;font-size:14px;margin:4px 4px 0 0;padding:0 10px}
+.bk details{margin-top:10px;font-size:14px;color:var(--mut)}
+.bk summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .bk textarea{width:100%;font:14px monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 </style>
 <section class="wrap">
@@ -110,15 +121,26 @@ header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
     <div><span>કુલ જાવક</span><b class="num" id="s-j" style="color:var(--red)">0</b></div>
     <div><span>બચત</span><b class="num" id="s-b">0</b></div>
   </div>
-  <details class="bk">
-    <summary>બેકઅપ</summary>
+  <div class="mons" id="mons"></div>
+  <div class="bk" id="bk">
+    <h2>બેકઅપ</h2>
+    <p>બેકઅપ ફાઇલ ફોનમાં સાચવો, WhatsApp કે Drive માં મોકલી રાખો. નવા ફોનમાં એ જ ફાઇલ પસંદ કરો — બધી એન્ટ્રી તેમના મહિનામાં પાછી આવી જશે.</p>
     <div class="acts">
-      <button id="x-json">બેકઅપ કૉપી કરો</button>
-      <button id="x-csv">Excel માટે કૉપી (CSV)</button>
+      <button id="x-file" class="big prim">⬇ બેકઅપ ફાઇલ સાચવો</button>
+      <label class="big" for="imp-f">⬆ બેકઅપ ફાઇલ પસંદ કરો</label>
+      <input type="file" id="imp-f" accept=".json,application/json,text/plain" hidden>
     </div>
-    <textarea id="imp-t" rows="3" placeholder="બેકઅપ અહીં પેસ્ટ કરો"></textarea>
-    <div class="acts"><button id="imp-go">બેકઅપ પાછો મૂકો</button></div>
-  </details>
+    <div id="bk-msg" aria-live="polite"></div>
+    <details>
+      <summary>બીજી રીત (કૉપી / પેસ્ટ, Excel)</summary>
+      <div class="acts">
+        <button id="x-json">બેકઅપ કૉપી કરો</button>
+        <button id="x-csv">Excel માટે કૉપી (CSV)</button>
+      </div>
+      <textarea id="imp-t" rows="3" placeholder="બેકઅપ અહીં પેસ્ટ કરો"></textarea>
+      <div class="acts"><button id="imp-go">પેસ્ટ કરેલો બેકઅપ પાછો મૂકો</button></div>
+    </details>
+  </div>
 </section>
 
 <style>
@@ -199,6 +221,8 @@ function render(){
   const a=page('j','a-rows','a-tot'),j=page('u','j-rows','j-tot');
   $('s-a').textContent=fmt(a);$('s-j').textContent=fmt(j);$('s-b').textContent=fmt(a-j);
   $('s-b').style.color=a-j<0?'var(--red)':'var(--blue)';
+  const ms=[...new Set(entries.map(e=>e.date.slice(0,7)))].sort().reverse();
+  $('mons').innerHTML=ms.length>1||(ms.length&&ms[0]!==month)?ms.map(m=>`<button data-m="${m}" aria-current="${m===month}">${monName(m)}</button>`).join(''):'';
   $('f-dl').innerHTML=[...new Set(entries.map(label))].slice(0,200).map(v=>`<option value="${esc(v)}">`).join('');
 }
 
@@ -235,7 +259,30 @@ document.addEventListener('keydown',ev=>{if($('sheet').classList.contains('on')|
 async function copy(t,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(t);btn.textContent='કૉપી થયું ✓'}catch{btn.textContent='કૉપી ન થયું'}setTimeout(()=>btn.textContent=o,1600)}
 $('x-json').onclick=ev=>copy(JSON.stringify({entries}),ev.target);
 $('x-csv').onclick=ev=>copy('તારીખ,પ્રકાર,રકમ,વિગત\n'+[...entries].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.t==='j'?'આવક':'જાવક',e.amt,label(e)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),ev.target);
-$('imp-go').onclick=async()=>{try{const d=JSON.parse($('imp-t').value);const have=new Set(entries.map(e=>e.id));for(const e of d.entries||[])if(e&&e.id&&e.amt!=null&&!have.has(e.id))await put(e);$('imp-t').value='';note('બેકઅપ પાછો મુકાયો.')}catch{note('આ બેકઅપ વાંચી શકાયો નહીં.')}};
+async function restore(text){
+  let d;try{d=JSON.parse(text)}catch{$('bk-msg').textContent='આ ફાઇલ વાંચી શકાઈ નહીં — સાચી બેકઅપ ફાઇલ પસંદ કરો.';return}
+  const list=(Array.isArray(d)?d:d.entries||[]).filter(e=>e&&e.id&&+e.amt>0&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&(e.t==='j'||e.t==='u'))
+    .map(e=>({id:String(e.id),ts:+e.ts||0,t:e.t,amt:+e.amt,party:String(e.party||''),mode:String(e.mode||'cash'),note:String(e.note||''),date:e.date}));
+  const have=new Set(entries.map(e=>e.id)),add=list.filter(e=>!have.has(e.id));
+  if(!add.length){$('bk-msg').textContent=list.length?'આ બધી એન્ટ્રી પહેલેથી જ છે.':'આ ફાઇલમાં કોઈ એન્ટ્રી નથી.';return}
+  entries.push(...add);
+  if(idb){try{await tx('readwrite',s=>{add.forEach(e=>s.put(e))})}catch{$('bk-msg').textContent='સાચવી શકાયું નહીં.';return}}else lsSave();
+  const c={};add.forEach(e=>{const m=e.date.slice(0,7);c[m]=(c[m]||0)+1});
+  const ms=Object.keys(c).sort().reverse();month=ms[0];render();
+  $('bk-msg').innerHTML=`✓ ${add.length} એન્ટ્રી પાછી આવી:<br>`+ms.map(m=>`<button data-m="${m}">${monName(m)} (${c[m]})</button>`).join('');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('imp-go').onclick=()=>{restore($('imp-t').value).then(()=>{$('imp-t').value=''})};
+$('imp-f').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;$('bk-msg').textContent='વાંચી રહ્યા છીએ…';await restore(await f.text());ev.target.value=''};
+$('x-file').onclick=async()=>{
+  const name='rojmel-backup-'+today+'.json',blob=new Blob([JSON.stringify({app:'rojmel',version:1,saved:today,count:entries.length,entries})],{type:'application/json'});
+  const file=new File([blob],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});$('bk-msg').textContent='✓ બેકઅપ તૈયાર ('+entries.length+' એન્ટ્રી)';return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  $('bk-msg').textContent='✓ '+name+' Downloads માં સચવાઈ ('+entries.length+' એન્ટ્રી)';
+};
+$('go-bk').onclick=()=>$('bk').scrollIntoView({behavior:'smooth'});
+document.addEventListener('click',ev=>{const m=ev.target.closest('[data-m]');if(m){month=m.dataset.m;render();window.scrollTo({top:0,behavior:'smooth'})}});
 
 render();connect();
 }
