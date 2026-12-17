@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>રોજમેળ ખાતું</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#b3221b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="A simple Gujarati income and expense notebook, like a red hardbound rojmel register. The first page lists aavak (income) and the second page lists javak (expense) for the month, each row with an amount and details, and a total at the bottom. Pale green ruled paper with red margin lines. Also known as rojmel, cash book, hisab book, aavak javak.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#141210);--ink:light-dark(#1a1f3a,#e8ecf6);--mut:light-dark(#5d6478,#a3a9ba);--paper:light-dark(#e6f2e3,#1d2620);--rule:light-dark(#b9cce6,#33415a);--red:light-dark(#d0453a,#e0685e);--cover:#b3221b;--blue:light-dark(#1f3fbf,#8ea6ff);--line:light-dark(#d9d6cf,#2c2a27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans Gujarati",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2{font-family:"Noto Serif Gujarati",Georgia,serif;font-weight:600;margin:0;line-height:1.25}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;padding:0 14px}
+input{font-size:16px;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{max-width:1100px;margin:0 auto;padding:0 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:16px 0 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:clamp(26px,6vw,36px);color:var(--cover)}
+.mon{display:flex;align-items:center;gap:6px;margin-top:10px}
+.mon button{width:48px;font-size:22px;flex:none}
+.mon b{flex:1;text-align:center;font-size:20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+@media(min-width:900px){.tabs{display:none}}
+.tabs button{font-weight:700;border-width:2px}
+.tabs button[aria-pressed=true]{background:var(--cover);border-color:var(--cover);color:#fff}
+#note{font-size:14px;color:var(--mut);margin-top:6px}
+</style>
+<header class="wrap">
+  <div class="top"><h1>રોજમેળ ખાતું</h1><small style="color:var(--mut);font-size:13px">આ ફોનમાં જ સચવાય છે</small></div>
+  <div class="mon">
+    <button id="m-prev" aria-label="ગયો મહિનો">‹</button>
+    <b id="m-name"></b>
+    <button id="m-next" aria-label="આવતો મહિનો">›</button>
+  </div>
+  <div class="tabs">
+    <button id="go-a" aria-pressed="true">આવક</button>
+    <button id="go-j" aria-pressed="false">જાવક</button>
+  </div>
+  <div id="note"></div>
+</header>
+
+<style>
+.book{background:var(--cover);border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(80,10,5,.25)}
+.pages{display:grid;grid-auto-flow:column;grid-auto-columns:100%;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+.pages::-webkit-scrollbar{display:none}
+@media(min-width:900px){.pages{grid-auto-columns:minmax(0,1fr)}}
+.page{scroll-snap-align:start;background:var(--paper);border-radius:6px;display:flex;flex-direction:column;min-height:62vh}
+.page h2{text-align:center;padding:12px 8px 6px;font-size:24px;border-bottom:2px solid var(--red)}
+.page h2 small{display:block;font:500 14px "Noto Sans Gujarati",sans-serif;color:var(--mut)}
+.rows{flex:1}
+.r{display:grid;grid-template-columns:7.5em minmax(0,1fr);width:100%;min-height:48px;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:0;text-align:left;background:transparent;color:var(--ink)}
+.r>span{padding:10px 8px;display:flex;align-items:center}
+.r .amt{border-right:2px solid var(--red);justify-content:flex-end;font-weight:600}
+.r .det{flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.3}
+.r .det small{color:var(--mut);font-size:13px}
+.r:hover{background:rgba(31,63,191,.06)}
+.blank{pointer-events:none}
+.tot{display:grid;grid-template-columns:7.5em minmax(0,1fr);border-top:2px solid var(--red);font-weight:700;font-size:19px}
+.tot span{padding:12px 8px}
+.tot .amt{border-right:2px solid var(--red);text-align:right}
+.add{margin:10px;border:2px dashed var(--rule);font-weight:700;color:var(--blue)}
+</style>
+<main class="wrap">
+  <div class="book">
+    <div class="pages" id="pages">
+      <section class="page" id="pg-a">
+        <h2>આવક<small id="a-mon"></small></h2>
+        <div class="rows" id="a-rows"></div>
+        <div class="tot"><span class="amt num" id="a-tot">0</span><span>TOTAL</span></div>
+        <button class="add" data-add="j">+ આવક લખો</button>
+      </section>
+      <section class="page" id="pg-j">
+        <h2>જાવક<small id="j-mon"></small></h2>
+        <div class="rows" id="j-rows"></div>
+        <div class="tot"><span class="amt num" id="j-tot">0</span><span>TOTAL</span></div>
+        <button class="add" data-add="u">+ જાવક લખો</button>
+      </section>
+    </div>
+  </div>
+</main>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.sum div{background:var(--paper);border-radius:10px;padding:10px;text-align:center}
+.sum span{font-size:13px;color:var(--mut);display:block}
+.sum b{font-size:clamp(17px,4.5vw,24px)}
+.bk{margin-top:22px;font-size:14px;color:var(--mut)}
+.bk summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.bk .acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.bk textarea{width:100%;font:14px monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+</style>
+<section class="wrap">
+  <div class="sum">
+    <div><span>કુલ આવક</span><b class="num" id="s-a" style="color:var(--blue)">0</b></div>
+    <div><span>કુલ જાવક</span><b class="num" id="s-j" style="color:var(--red)">0</b></div>
+    <div><span>બચત</span><b class="num" id="s-b">0</b></div>
+  </div>
+  <details class="bk">
+    <summary>બેકઅપ</summary>
+    <div class="acts">
+      <button id="x-json">બેકઅપ કૉપી કરો</button>
+      <button id="x-csv">Excel માટે કૉપી (CSV)</button>
+    </div>
+    <textarea id="imp-t" rows="3" placeholder="બેકઅપ અહીં પેસ્ટ કરો"></textarea>
+    <div class="acts"><button id="imp-go">બેકઅપ પાછો મૂકો</button></div>
+  </details>
+</section>
+
+<style>
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+#f{background:var(--paper);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
+#f h2{font-size:24px}
+#f label{font-size:14px;color:var(--mut);font-weight:600;display:grid;gap:4px}
+#f-amt{font-size:28px;font-weight:700}
+.fb{display:flex;gap:8px}
+.fb button{flex:1}
+.prim{background:var(--cover);color:#fff;border:0;font-weight:700}
+#f-del{color:var(--red);flex:none}
+</style>
+<div id="sheet">
+  <form id="f" autocomplete="off">
+    <h2 id="f-h">આવક લખો</h2>
+    <label>રકમ<input id="f-amt" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+    <label>વિગત (નામ / શેના માટે)<input id="f-note" list="f-dl" placeholder="દા.ત. પગાર, દૂધ, લાઈટ બિલ"></label>
+    <datalist id="f-dl"></datalist>
+    <label>તારીખ<input id="f-date" type="date" required></label>
+    <div class="fb">
+      <button type="button" id="f-del" hidden>કાઢી નાખો</button>
+      <button type="button" id="f-cancel">રદ કરો</button>
+      <button type="submit" class="prim">સાચવો</button>
+    </div>
+  </form>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c||1)};
+const MON=['જાન્યુઆરી','ફેબ્રુઆરી','માર્ચ','એપ્રિલ','મે','જૂન','જુલાઈ','ઓગસ્ટ','સપ્ટેમ્બર','ઓક્ટોબર','નવેમ્બર','ડિસેમ્બર'];
+const monName=m=>{const d=parse(m);return MON[d.getMonth()]+' '+d.getFullYear()};
+const dayLbl=s=>{const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=ymd(new Date());
+
+let entries=[],month=today.slice(0,7),editing=null,addType='j',delArm=false,db=null,base=null;
+const LS='rojmel.v1';
+const note=t=>$('note').textContent=t||'';
+
+let idb=null;
+const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('rojmel',1);r.onupgradeneeded=()=>r.result.createObjectStore('entries',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=(mode,fn)=>new Promise((ok,no)=>{const t=idb.transaction('entries',mode),s=t.objectStore('entries'),q=fn(s);t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)});
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'{}').entries||[]}catch{return[]}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({entries}))}catch{}}
+async function put(e){const i=entries.findIndex(x=>x.id===e.id);i<0?entries.push(e):entries[i]=e;render();
+  if(idb){try{await tx('readwrite',s=>s.put(e))}catch{note('સાચવી શકાયું નહીં.')}}else lsSave()}
+async function del(id){entries=entries.filter(x=>x.id!==id);render();
+  if(idb){try{await tx('readwrite',s=>s.delete(id))}catch{note('કાઢી શકાયું નહીં.')}}else lsSave()}
+
+async function connect(){
+  try{
+    idb=await openDB();
+    const old=lsLoad();
+    if(old.length){await tx('readwrite',s=>{old.forEach(e=>e&&e.id&&s.put(e))});try{localStorage.removeItem(LS)}catch{}}
+    entries=await tx('readonly',s=>s.getAll())||[];
+    navigator.storage?.persist?.().catch(()=>{});
+  }catch{idb=null;entries=lsLoad();note('મોટો સ્ટોરેજ ઉપલબ્ધ નથી — Chrome માં ખોલો.')}
+  render();
+}
+
+const label=e=>[e.party,e.note].filter(Boolean).join(' – ')||'—';
+function page(type,box,tot){
+  const L=entries.filter(e=>e.t===type&&e.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
+  let h=L.map(e=>`<button class="r" data-id="${esc(e.id)}"><span class="amt num">${fmt(e.amt)}</span><span class="det">${esc(label(e))}<small>${dayLbl(e.date)}</small></span></button>`).join('');
+  for(let i=L.length;i<30;i++)h+='<div class="r blank"><span class="amt"></span><span></span></div>';
+  $(box).innerHTML=h;const s=L.reduce((a,e)=>a+e.amt,0);$(tot).textContent=fmt(s);return s;
+}
+function render(){
+  $('m-name').textContent=monName(month);$('a-mon').textContent=$('j-mon').textContent=monName(month);
+  const a=page('j','a-rows','a-tot'),j=page('u','j-rows','j-tot');
+  $('s-a').textContent=fmt(a);$('s-j').textContent=fmt(j);$('s-b').textContent=fmt(a-j);
+  $('s-b').style.color=a-j<0?'var(--red)':'var(--blue)';
+  $('f-dl').innerHTML=[...new Set(entries.map(label))].slice(0,200).map(v=>`<option value="${esc(v)}">`).join('');
+}
+
+function openForm(e,type){
+  editing=e||null;addType=e?e.t:type;delArm=false;
+  $('f-del').hidden=!e;$('f-del').textContent='કાઢી નાખો';
+  $('f-h').textContent=(e?'બદલો: ':'')+(addType==='j'?'આવક':'જાવક')+(e?'':' લખો');
+  $('f-amt').value=e?e.amt:'';$('f-note').value=e?label(e).replace(/^—$/,''):'';
+  $('f-date').value=e?e.date:(month===today.slice(0,7)?today:month+'-01');
+  $('sheet').classList.add('on');setTimeout(()=>$('f-amt').focus(),50);
+}
+const closeForm=()=>{$('sheet').classList.remove('on');$('f').reset();editing=null};
+$('f').addEventListener('submit',ev=>{ev.preventDefault();
+  const amt=Math.round(parseFloat($('f-amt').value)*100)/100;if(!(amt>0))return;
+  const e={id:editing?.id||uid(),ts:editing?.ts||Date.now(),t:addType,amt,party:'',mode:'cash',note:$('f-note').value.trim(),date:$('f-date').value||today};
+  put(e);month=e.date.slice(0,7);closeForm();render()});
+$('f-cancel').onclick=closeForm;
+$('sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet')closeForm()});
+$('f-del').onclick=()=>{if(!delArm){delArm=true;$('f-del').textContent='ફરી ટૅપ કરી કાઢો';return}del(editing.id);closeForm()};
+
+document.addEventListener('click',ev=>{
+  const r=ev.target.closest('[data-id]');if(r){const e=entries.find(x=>x.id===r.dataset.id);if(e)openForm(e);return}
+  const a=ev.target.closest('[data-add]');if(a)openForm(null,a.dataset.add);
+});
+const shift=n=>{const d=parse(month);d.setMonth(d.getMonth()+n);month=ymd(d).slice(0,7);render()};
+$('m-prev').onclick=()=>shift(-1);$('m-next').onclick=()=>shift(1);
+
+const pg=$('pages');
+const goto=i=>{const el=$(i?'pg-j':'pg-a');pg.scrollTo({left:el.offsetLeft-pg.offsetLeft,behavior:'smooth'})};
+$('go-a').onclick=()=>goto(0);$('go-j').onclick=()=>goto(1);
+pg.addEventListener('scroll',()=>{const second=pg.scrollLeft>pg.clientWidth/2;$('go-a').setAttribute('aria-pressed',!second);$('go-j').setAttribute('aria-pressed',second)},{passive:true});
+document.addEventListener('keydown',ev=>{if($('sheet').classList.contains('on')||/INPUT|TEXTAREA/.test(ev.target.tagName))return;if(ev.key==='ArrowRight')goto(1);if(ev.key==='ArrowLeft')goto(0)});
+
+async function copy(t,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(t);btn.textContent='કૉપી થયું ✓'}catch{btn.textContent='કૉપી ન થયું'}setTimeout(()=>btn.textContent=o,1600)}
+$('x-json').onclick=ev=>copy(JSON.stringify({entries}),ev.target);
+$('x-csv').onclick=ev=>copy('તારીખ,પ્રકાર,રકમ,વિગત\n'+[...entries].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.t==='j'?'આવક':'જાવક',e.amt,label(e)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),ev.target);
+$('imp-go').onclick=async()=>{try{const d=JSON.parse($('imp-t').value);const have=new Set(entries.map(e=>e.id));for(const e of d.entries||[])if(e&&e.id&&e.amt!=null&&!have.has(e.id))await put(e);$('imp-t').value='';note('બેકઅપ પાછો મુકાયો.')}catch{note('આ બેકઅપ વાંચી શકાયો નહીં.')}};
+
+render();connect();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
